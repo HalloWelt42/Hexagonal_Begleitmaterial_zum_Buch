@@ -1,0 +1,12 @@
+{
+  "name": "mini-hexsphere",
+  "private": true,
+  "type": "module",
+  "description": "Werkstatt-Projekt aus Kapitel 17 des Buchs Hexagonal",
+  "scripts": {
+    "start": "npx serve ."
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  }
+}

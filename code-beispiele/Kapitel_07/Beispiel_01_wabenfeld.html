@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kapitel 7: das erste sichtbare Wabenfeld</title>
+<style>
+  body { margin: 0; display: grid; place-items: center; min-height: 100vh;
+         background: #fbf3e2; font-family: sans-serif; }
+  canvas { background: #ffffff; border: 1px solid #8c7a5b; }
+  p { color: #555; }
+</style>
+</head>
+<body>
+<div>
+  <p>Maus über die Zellen bewegen: Cube-Koordinaten erscheinen in der aktiven Zelle.
+     Mausrad: zoomen (der Punkt unter dem Zeiger bleibt stehen).</p>
+  <canvas id="feld" width="640" height="560"></canvas>
+</div>
+<script>
+// ---- Werkzeuge aus Kapitel 5 und 6 ----------------------------------
+function cubeRunden(z) {
+  let q = Math.round(z.q);
+  let r = Math.round(z.r);
+  let s = Math.round(z.s);
+  const dq = Math.abs(q - z.q);
+  const dr = Math.abs(r - z.r);
+  const ds = Math.abs(s - z.s);
+  if (dq > dr && dq > ds) q = -r - s;
+  else if (dr > ds) r = -q - s;
+  else s = -q - r;
+  return { q, r, s };
+}
+
+function zellenImRadius(zentrum, radius) {
+  const ergebnis = [];
+  for (let q = -radius; q <= radius; q++) {
+    const rMin = Math.max(-radius, -q - radius);
+    const rMax = Math.min(radius, -q + radius);
+    for (let r = rMin; r <= rMax; r++) {
+      ergebnis.push({
+        q: zentrum.q + q,
+        r: zentrum.r + r,
+        s: zentrum.s - q - r,
+      });
+    }
+  }
+  return ergebnis;
+}
+
+// ---- Kapitel 7: Gitter und Pixel ------------------------------------
+const WURZEL3 = Math.sqrt(3);
+
+function hexZuPixel(zelle, groesse, ursprung) {
+  return {
+    x: ursprung.x + groesse * WURZEL3 * (zelle.q + zelle.r / 2),
+    y: ursprung.y + groesse * 1.5 * zelle.r,
+  };
+}
+
+function hexEcken(zentrum, groesse) {
+  const ecken = [];
+  for (let i = 0; i < 6; i++) {
+    const winkel = (Math.PI / 180) * (60 * i + 30);
+    ecken.push({
+      x: zentrum.x + groesse * Math.cos(winkel),
+      y: zentrum.y + groesse * Math.sin(winkel),
+    });
+  }
+  return ecken;
+}
+
+function pixelZuHex(punkt, groesse, ursprung) {
+  const px = punkt.x - ursprung.x;
+  const py = punkt.y - ursprung.y;
+  const q = (WURZEL3 / 3 * px - 1 / 3 * py) / groesse;
+  const r = (2 / 3 * py) / groesse;
+  return cubeRunden({ q: q, r: r, s: -q - r });
+}
+
+// ---- Das interaktive Feld -------------------------------------------
+const canvas = document.getElementById("feld");
+const ctx = canvas.getContext("2d");
+
+let GROESSE = 32;
+const URSPRUNG = { x: canvas.width / 2, y: canvas.height / 2 };
+const zellen = zellenImRadius({ q: 0, r: 0, s: 0 }, 5);   // 91 Zellen
+
+let aktiveZelle = null;
+
+function gleich(a, b) {
+  return a && b && a.q === b.q && a.r === b.r;
+}
+
+function zeichneZelle(zelle, fuellung) {
+  const zentrum = hexZuPixel(zelle, GROESSE, URSPRUNG);
+  const ecken = hexEcken(zentrum, GROESSE);
+
+  ctx.beginPath();
+  ctx.moveTo(ecken[0].x, ecken[0].y);
+  for (let i = 1; i < 6; i++) ctx.lineTo(ecken[i].x, ecken[i].y);
+  ctx.closePath();
+
+  ctx.fillStyle = fuellung;
+  ctx.fill();
+  ctx.strokeStyle = "#8c7a5b";
+  ctx.stroke();
+
+  if (gleich(zelle, aktiveZelle)) {
+    ctx.fillStyle = "#14110b";
+    ctx.font = "10px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`${zelle.q},${zelle.r},${zelle.s}`, zentrum.x, zentrum.y + 3);
+  }
+}
+
+function zeichneAlles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (const zelle of zellen) {
+    zeichneZelle(zelle, gleich(zelle, aktiveZelle) ? "#e8b45a" : "#fbf3e2");
+  }
+}
+
+canvas.addEventListener("mousemove", (ereignis) => {
+  const rechteck = canvas.getBoundingClientRect();
+  const punkt = { x: ereignis.clientX - rechteck.left,
+                  y: ereignis.clientY - rechteck.top };
+  aktiveZelle = pixelZuHex(punkt, GROESSE, URSPRUNG);
+  zeichneAlles();
+});
+
+// Zoomen: der Punkt unter dem Mauszeiger bleibt stehen
+canvas.addEventListener("wheel", (ereignis) => {
+  ereignis.preventDefault();
+  const rechteck = canvas.getBoundingClientRect();
+  const maus = { x: ereignis.clientX - rechteck.left,
+                 y: ereignis.clientY - rechteck.top };
+
+  const vorherQ = (WURZEL3 / 3 * (maus.x - URSPRUNG.x)
+                   - 1 / 3 * (maus.y - URSPRUNG.y)) / GROESSE;
+  const vorherR = (2 / 3 * (maus.y - URSPRUNG.y)) / GROESSE;
+
+  GROESSE *= ereignis.deltaY < 0 ? 1.1 : 1 / 1.1;
+
+  URSPRUNG.x = maus.x - GROESSE * WURZEL3 * (vorherQ + vorherR / 2);
+  URSPRUNG.y = maus.y - GROESSE * 1.5 * vorherR;
+
+  zeichneAlles();
+}, { passive: false });
+
+zeichneAlles();
+</script>
+</body>
+</html>

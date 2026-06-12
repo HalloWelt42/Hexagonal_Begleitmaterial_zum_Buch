@@ -1,0 +1,32 @@
+# =====================================================================
+# Repo-Inhalt: ausschliesslich code-beispiele/ und README.md
+# Alles andere (Buch-Quellen, Build-Skripte, IDE-Kram) bleibt lokal.
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# Komplettes Buch-Projekt (LaTeX, Cover, Recherche, Output)
+# ---------------------------------------------------------------------
+buch-projekt/
+
+# ---------------------------------------------------------------------
+# Node / Python
+# ---------------------------------------------------------------------
+node_modules/
+package-lock.json
+__pycache__/
+*.pyc
+.venv/
+
+# Erzeugte Dateien der Beispiele
+wabenfeld.svg
+
+# ---------------------------------------------------------------------
+# IDE / Editor / OS
+# ---------------------------------------------------------------------
+.idea/
+.vscode/
+*.iml
+*.swp
+*~
+.DS_Store
+Thumbs.db
